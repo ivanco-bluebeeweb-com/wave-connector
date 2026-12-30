@@ -25,3 +25,13 @@ async def health_check(ctx) -> dict:
         "healthy": True,
         "detail": f"{count} Wave connection(s) configured." if count else "Not connected yet."
     }
+
+# Declared secrets (SDK 6.21.0 manifest parity)
+ext.secret(
+    name='wave_connections',
+    description="JSON array of connected Wave Apps accounts/credentials. Managed by the app's connect/disconnect tools.",
+    required=False,
+    write_mode='both',
+    max_bytes=16384,
+    scope='user',
+)

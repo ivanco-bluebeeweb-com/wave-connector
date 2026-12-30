@@ -1,6 +1,6 @@
 {
   "manifest_schema_version": 3,
-  "sdk_version": "5.13.1",
+  "sdk_version": "6.21.0",
   "app_id": "wave-connector",
   "version": "0.1.0",
   "name": "Wave",
@@ -57,24 +57,30 @@
         "properties": {
           "label": {
             "default": "",
-            "description": "Friendly connection label, e.g. Acme Wave.",
+            "description": "Friendly connection label, e.g. Acme Wave Accounting.",
             "title": "Label",
             "type": "string"
           },
-          "api_key": {
-            "description": "Accounting API Key / OAuth Access Token.",
-            "title": "Api Key",
+          "access_token": {
+            "description": "Wave Apps Full Access API Token / OAuth Token.",
+            "title": "Access Token",
+            "type": "string"
+          },
+          "business_id": {
+            "description": "Wave Business ID (e.g. QnVzaW5lc3M6...) from Wave Settings > Businesses or URL.",
+            "title": "Business Id",
             "type": "string"
           },
           "base_url": {
             "default": "",
-            "description": "Optional custom base URL or instance domain.",
+            "description": "Optional custom GraphQL endpoint (defaults to https://gql.waveapps.com/graphql/public).",
             "title": "Base Url",
             "type": "string"
           }
         },
         "required": [
-          "api_key"
+          "access_token",
+          "business_id"
         ],
         "title": "ConnectParams",
         "type": "object"
@@ -87,7 +93,7 @@
     },
     {
       "name": "list_connections",
-      "description": "List connected Wave accounts.",
+      "description": "List connected Wave accounts without exposing sensitive tokens.",
       "action_type": "read",
       "chain_callable": true,
       "effects": [],
@@ -99,59 +105,9 @@
         "type": "object"
       },
       "return_schema": {
-        "$defs": {
-          "ConnectionRecord": {
-            "properties": {
-              "id": {
-                "title": "Id",
-                "type": "string"
-              },
-              "label": {
-                "title": "Label",
-                "type": "string"
-              },
-              "masked_key": {
-                "title": "Masked Key",
-                "type": "string"
-              },
-              "base_url": {
-                "title": "Base Url",
-                "type": "string"
-              },
-              "is_active": {
-                "title": "Is Active",
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "id",
-              "label",
-              "masked_key",
-              "base_url",
-              "is_active"
-            ],
-            "title": "ConnectionRecord",
-            "type": "object"
-          }
-        },
-        "properties": {
-          "connections": {
-            "items": {
-              "$ref": "#/$defs/ConnectionRecord"
-            },
-            "title": "Connections",
-            "type": "array"
-          },
-          "total": {
-            "title": "Total",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "connections",
-          "total"
-        ],
-        "title": "ConnectionList",
+        "description": "Empty parameter model.",
+        "properties": {},
+        "title": "NoParams",
         "type": "object"
       },
       "event": "",
@@ -162,12 +118,10 @@
     },
     {
       "name": "disconnect_wave",
-      "description": "Disconnect Wave account.",
-      "action_type": "write",
+      "description": "Disconnect a Wave account.",
+      "action_type": "destructive",
       "chain_callable": true,
-      "effects": [
-        "delete:connection"
-      ],
+      "effects": [],
       "id_projection": "",
       "params_schema": {
         "properties": {
@@ -183,28 +137,17 @@
       },
       "return_schema": {
         "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "deleted": {
-            "title": "Deleted",
-            "type": "boolean"
-          },
-          "message": {
-            "title": "Message",
+          "connection_id": {
+            "default": "",
+            "description": "Connection identifier (empty uses active connection).",
+            "title": "Connection Id",
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "deleted",
-          "message"
-        ],
-        "title": "DeleteResult",
+        "title": "ConnectionIdParams",
         "type": "object"
       },
-      "event": "wave-connector.disconnect_wave",
+      "event": "",
       "background": false,
       "long_running": false,
       "scopes": [],
@@ -389,7 +332,7 @@
             "type": "string"
           },
           "name": {
-            "description": "Name or title of the record.",
+            "description": "Name or title of the customer.",
             "title": "Name",
             "type": "string"
           },
@@ -404,7 +347,7 @@
               }
             ],
             "default": null,
-            "description": "Detailed attributes and payload.",
+            "description": "Detailed attributes and payload (email, currency, etc).",
             "title": "Details"
           }
         },
@@ -613,14 +556,20 @@
                 "title": "Id",
                 "type": "string"
               },
-              "name": {
-                "title": "Name",
+              "customer_id": {
+                "default": "",
+                "title": "Customer Id",
                 "type": "string"
               },
               "status": {
-                "default": "active",
+                "default": "draft",
                 "title": "Status",
                 "type": "string"
+              },
+              "total": {
+                "default": 0.0,
+                "title": "Total",
+                "type": "number"
               },
               "raw": {
                 "additionalProperties": true,
@@ -630,8 +579,7 @@
               }
             },
             "required": [
-              "id",
-              "name"
+              "id"
             ],
             "title": "InvoiceRecord",
             "type": "object"
@@ -708,14 +656,20 @@
             "title": "Id",
             "type": "string"
           },
-          "name": {
-            "title": "Name",
+          "customer_id": {
+            "default": "",
+            "title": "Customer Id",
             "type": "string"
           },
           "status": {
-            "default": "active",
+            "default": "draft",
             "title": "Status",
             "type": "string"
+          },
+          "total": {
+            "default": 0.0,
+            "title": "Total",
+            "type": "number"
           },
           "raw": {
             "additionalProperties": true,
@@ -725,8 +679,7 @@
           }
         },
         "required": [
-          "id",
-          "name"
+          "id"
         ],
         "title": "InvoiceRecord",
         "type": "object"
@@ -752,10 +705,19 @@
             "title": "Connection Id",
             "type": "string"
           },
-          "name": {
-            "description": "Name or title of the record.",
-            "title": "Name",
+          "customer_id": {
+            "description": "Customer ID this invoice is billed to.",
+            "title": "Customer Id",
             "type": "string"
+          },
+          "line_items": {
+            "description": "Invoice line items (description, quantity, unit_price).",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Line Items",
+            "type": "array"
           },
           "details": {
             "anyOf": [
@@ -768,12 +730,13 @@
               }
             ],
             "default": null,
-            "description": "Detailed attributes and payload.",
+            "description": "Additional details (invoice_date, due_date, currency).",
             "title": "Details"
           }
         },
         "required": [
-          "name"
+          "customer_id",
+          "line_items"
         ],
         "title": "CreateInvoiceParams",
         "type": "object"
@@ -784,14 +747,20 @@
             "title": "Id",
             "type": "string"
           },
-          "name": {
-            "title": "Name",
+          "customer_id": {
+            "default": "",
+            "title": "Customer Id",
             "type": "string"
           },
           "status": {
-            "default": "active",
+            "default": "draft",
             "title": "Status",
             "type": "string"
+          },
+          "total": {
+            "default": 0.0,
+            "title": "Total",
+            "type": "number"
           },
           "raw": {
             "additionalProperties": true,
@@ -801,8 +770,7 @@
           }
         },
         "required": [
-          "id",
-          "name"
+          "id"
         ],
         "title": "InvoiceRecord",
         "type": "object"
@@ -853,14 +821,20 @@
             "title": "Id",
             "type": "string"
           },
-          "name": {
-            "title": "Name",
+          "customer_id": {
+            "default": "",
+            "title": "Customer Id",
             "type": "string"
           },
           "status": {
-            "default": "active",
+            "default": "draft",
             "title": "Status",
             "type": "string"
+          },
+          "total": {
+            "default": 0.0,
+            "title": "Total",
+            "type": "number"
           },
           "raw": {
             "additionalProperties": true,
@@ -870,8 +844,7 @@
           }
         },
         "required": [
-          "id",
-          "name"
+          "id"
         ],
         "title": "InvoiceRecord",
         "type": "object"
@@ -977,14 +950,20 @@
                 "title": "Id",
                 "type": "string"
               },
-              "name": {
-                "title": "Name",
+              "vendor_id": {
+                "default": "",
+                "title": "Vendor Id",
                 "type": "string"
               },
               "status": {
-                "default": "active",
+                "default": "open",
                 "title": "Status",
                 "type": "string"
+              },
+              "total": {
+                "default": 0.0,
+                "title": "Total",
+                "type": "number"
               },
               "raw": {
                 "additionalProperties": true,
@@ -994,8 +973,7 @@
               }
             },
             "required": [
-              "id",
-              "name"
+              "id"
             ],
             "title": "BillRecord",
             "type": "object"
@@ -1072,14 +1050,20 @@
             "title": "Id",
             "type": "string"
           },
-          "name": {
-            "title": "Name",
+          "vendor_id": {
+            "default": "",
+            "title": "Vendor Id",
             "type": "string"
           },
           "status": {
-            "default": "active",
+            "default": "open",
             "title": "Status",
             "type": "string"
+          },
+          "total": {
+            "default": 0.0,
+            "title": "Total",
+            "type": "number"
           },
           "raw": {
             "additionalProperties": true,
@@ -1089,8 +1073,7 @@
           }
         },
         "required": [
-          "id",
-          "name"
+          "id"
         ],
         "title": "BillRecord",
         "type": "object"
@@ -1116,10 +1099,19 @@
             "title": "Connection Id",
             "type": "string"
           },
-          "name": {
-            "description": "Name or title of the record.",
-            "title": "Name",
+          "vendor_id": {
+            "description": "Vendor identifier.",
+            "title": "Vendor Id",
             "type": "string"
+          },
+          "line_items": {
+            "description": "Bill line items.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Line Items",
+            "type": "array"
           },
           "details": {
             "anyOf": [
@@ -1132,12 +1124,13 @@
               }
             ],
             "default": null,
-            "description": "Detailed attributes and payload.",
+            "description": "Additional details.",
             "title": "Details"
           }
         },
         "required": [
-          "name"
+          "vendor_id",
+          "line_items"
         ],
         "title": "CreateBillParams",
         "type": "object"
@@ -1148,14 +1141,20 @@
             "title": "Id",
             "type": "string"
           },
-          "name": {
-            "title": "Name",
+          "vendor_id": {
+            "default": "",
+            "title": "Vendor Id",
             "type": "string"
           },
           "status": {
-            "default": "active",
+            "default": "open",
             "title": "Status",
             "type": "string"
+          },
+          "total": {
+            "default": 0.0,
+            "title": "Total",
+            "type": "number"
           },
           "raw": {
             "additionalProperties": true,
@@ -1165,8 +1164,7 @@
           }
         },
         "required": [
-          "id",
-          "name"
+          "id"
         ],
         "title": "BillRecord",
         "type": "object"
@@ -1217,14 +1215,20 @@
             "title": "Id",
             "type": "string"
           },
-          "name": {
-            "title": "Name",
+          "vendor_id": {
+            "default": "",
+            "title": "Vendor Id",
             "type": "string"
           },
           "status": {
-            "default": "active",
+            "default": "open",
             "title": "Status",
             "type": "string"
+          },
+          "total": {
+            "default": 0.0,
+            "title": "Total",
+            "type": "number"
           },
           "raw": {
             "additionalProperties": true,
@@ -1234,8 +1238,7 @@
           }
         },
         "required": [
-          "id",
-          "name"
+          "id"
         ],
         "title": "BillRecord",
         "type": "object"
@@ -1341,12 +1344,13 @@
                 "title": "Id",
                 "type": "string"
               },
-              "name": {
-                "title": "Name",
-                "type": "string"
+              "amount": {
+                "default": 0.0,
+                "title": "Amount",
+                "type": "number"
               },
               "status": {
-                "default": "active",
+                "default": "completed",
                 "title": "Status",
                 "type": "string"
               },
@@ -1358,8 +1362,7 @@
               }
             },
             "required": [
-              "id",
-              "name"
+              "id"
             ],
             "title": "PaymentRecord",
             "type": "object"
@@ -1436,12 +1439,13 @@
             "title": "Id",
             "type": "string"
           },
-          "name": {
-            "title": "Name",
-            "type": "string"
+          "amount": {
+            "default": 0.0,
+            "title": "Amount",
+            "type": "number"
           },
           "status": {
-            "default": "active",
+            "default": "completed",
             "title": "Status",
             "type": "string"
           },
@@ -1453,8 +1457,7 @@
           }
         },
         "required": [
-          "id",
-          "name"
+          "id"
         ],
         "title": "PaymentRecord",
         "type": "object"
@@ -1480,10 +1483,15 @@
             "title": "Connection Id",
             "type": "string"
           },
-          "name": {
-            "description": "Name or title of the record.",
-            "title": "Name",
+          "customer_id": {
+            "description": "Customer or account ID.",
+            "title": "Customer Id",
             "type": "string"
+          },
+          "amount": {
+            "description": "Payment amount.",
+            "title": "Amount",
+            "type": "number"
           },
           "details": {
             "anyOf": [
@@ -1496,12 +1504,13 @@
               }
             ],
             "default": null,
-            "description": "Detailed attributes and payload.",
+            "description": "Additional details.",
             "title": "Details"
           }
         },
         "required": [
-          "name"
+          "customer_id",
+          "amount"
         ],
         "title": "CreatePaymentParams",
         "type": "object"
@@ -1512,12 +1521,13 @@
             "title": "Id",
             "type": "string"
           },
-          "name": {
-            "title": "Name",
-            "type": "string"
+          "amount": {
+            "default": 0.0,
+            "title": "Amount",
+            "type": "number"
           },
           "status": {
-            "default": "active",
+            "default": "completed",
             "title": "Status",
             "type": "string"
           },
@@ -1529,8 +1539,7 @@
           }
         },
         "required": [
-          "id",
-          "name"
+          "id"
         ],
         "title": "PaymentRecord",
         "type": "object"
@@ -1581,12 +1590,13 @@
             "title": "Id",
             "type": "string"
           },
-          "name": {
-            "title": "Name",
-            "type": "string"
+          "amount": {
+            "default": 0.0,
+            "title": "Amount",
+            "type": "number"
           },
           "status": {
-            "default": "active",
+            "default": "completed",
             "title": "Status",
             "type": "string"
           },
@@ -1598,8 +1608,7 @@
           }
         },
         "required": [
-          "id",
-          "name"
+          "id"
         ],
         "title": "PaymentRecord",
         "type": "object"
@@ -1709,10 +1718,15 @@
                 "title": "Name",
                 "type": "string"
               },
-              "status": {
-                "default": "active",
-                "title": "Status",
+              "type": {
+                "default": "checking",
+                "title": "Type",
                 "type": "string"
+              },
+              "balance": {
+                "default": 0.0,
+                "title": "Balance",
+                "type": "number"
               },
               "raw": {
                 "additionalProperties": true,
@@ -1782,14 +1796,14 @@
             "title": "Connection Id",
             "type": "string"
           },
-          "bank_account_id": {
-            "description": "Unique identifier of the bank_account.",
-            "title": "Bank Account Id",
+          "account_id": {
+            "description": "Unique identifier of the bank account.",
+            "title": "Account Id",
             "type": "string"
           }
         },
         "required": [
-          "bank_account_id"
+          "account_id"
         ],
         "title": "GetBankAccountParams",
         "type": "object"
@@ -1804,10 +1818,15 @@
             "title": "Name",
             "type": "string"
           },
-          "status": {
-            "default": "active",
-            "title": "Status",
+          "type": {
+            "default": "checking",
+            "title": "Type",
             "type": "string"
+          },
+          "balance": {
+            "default": 0.0,
+            "title": "Balance",
+            "type": "number"
           },
           "raw": {
             "additionalProperties": true,
@@ -1845,7 +1864,7 @@
             "type": "string"
           },
           "name": {
-            "description": "Name or title of the record.",
+            "description": "Name of the bank account.",
             "title": "Name",
             "type": "string"
           },
@@ -1860,7 +1879,7 @@
               }
             ],
             "default": null,
-            "description": "Detailed attributes and payload.",
+            "description": "Bank account details.",
             "title": "Details"
           }
         },
@@ -1880,10 +1899,15 @@
             "title": "Name",
             "type": "string"
           },
-          "status": {
-            "default": "active",
-            "title": "Status",
+          "type": {
+            "default": "checking",
+            "title": "Type",
             "type": "string"
+          },
+          "balance": {
+            "default": 0.0,
+            "title": "Balance",
+            "type": "number"
           },
           "raw": {
             "additionalProperties": true,
@@ -1920,9 +1944,9 @@
             "title": "Connection Id",
             "type": "string"
           },
-          "bank_account_id": {
-            "description": "Unique identifier of the bank_account.",
-            "title": "Bank Account Id",
+          "account_id": {
+            "description": "Unique identifier of the bank account.",
+            "title": "Account Id",
             "type": "string"
           },
           "fields": {
@@ -1933,7 +1957,7 @@
           }
         },
         "required": [
-          "bank_account_id",
+          "account_id",
           "fields"
         ],
         "title": "UpdateBankAccountParams",
@@ -1949,10 +1973,15 @@
             "title": "Name",
             "type": "string"
           },
-          "status": {
-            "default": "active",
-            "title": "Status",
+          "type": {
+            "default": "checking",
+            "title": "Type",
             "type": "string"
+          },
+          "balance": {
+            "default": 0.0,
+            "title": "Balance",
+            "type": "number"
           },
           "raw": {
             "additionalProperties": true,
@@ -1989,14 +2018,14 @@
             "title": "Connection Id",
             "type": "string"
           },
-          "bank_account_id": {
-            "description": "Unique identifier of the bank_account.",
-            "title": "Bank Account Id",
+          "account_id": {
+            "description": "Unique identifier of the bank account.",
+            "title": "Account Id",
             "type": "string"
           }
         },
         "required": [
-          "bank_account_id"
+          "account_id"
         ],
         "title": "DeleteBankAccountParams",
         "type": "object"
@@ -2073,10 +2102,10 @@
                 "title": "Name",
                 "type": "string"
               },
-              "status": {
-                "default": "active",
-                "title": "Status",
-                "type": "string"
+              "rate": {
+                "default": 0.0,
+                "title": "Rate",
+                "type": "number"
               },
               "raw": {
                 "additionalProperties": true,
@@ -2104,18 +2133,6 @@
           "total": {
             "title": "Total",
             "type": "integer"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Next Cursor"
           }
         },
         "required": [
@@ -2147,7 +2164,7 @@
             "type": "string"
           },
           "tax_rate_id": {
-            "description": "Unique identifier of the tax_rate.",
+            "description": "Unique identifier of the tax rate.",
             "title": "Tax Rate Id",
             "type": "string"
           }
@@ -2168,10 +2185,10 @@
             "title": "Name",
             "type": "string"
           },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
+          "rate": {
+            "default": 0.0,
+            "title": "Rate",
+            "type": "number"
           },
           "raw": {
             "additionalProperties": true,
@@ -2209,9 +2226,14 @@
             "type": "string"
           },
           "name": {
-            "description": "Name or title of the record.",
+            "description": "Name of the tax rate.",
             "title": "Name",
             "type": "string"
+          },
+          "rate": {
+            "description": "Tax percentage rate (e.g. 5.0).",
+            "title": "Rate",
+            "type": "number"
           },
           "details": {
             "anyOf": [
@@ -2224,12 +2246,13 @@
               }
             ],
             "default": null,
-            "description": "Detailed attributes and payload.",
+            "description": "Additional tax details.",
             "title": "Details"
           }
         },
         "required": [
-          "name"
+          "name",
+          "rate"
         ],
         "title": "CreateTaxRateParams",
         "type": "object"
@@ -2244,10 +2267,10 @@
             "title": "Name",
             "type": "string"
           },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
+          "rate": {
+            "default": 0.0,
+            "title": "Rate",
+            "type": "number"
           },
           "raw": {
             "additionalProperties": true,
@@ -2285,7 +2308,7 @@
             "type": "string"
           },
           "tax_rate_id": {
-            "description": "Unique identifier of the tax_rate.",
+            "description": "Unique identifier of the tax rate.",
             "title": "Tax Rate Id",
             "type": "string"
           },
@@ -2313,10 +2336,10 @@
             "title": "Name",
             "type": "string"
           },
-          "status": {
-            "default": "active",
-            "title": "Status",
-            "type": "string"
+          "rate": {
+            "default": 0.0,
+            "title": "Rate",
+            "type": "number"
           },
           "raw": {
             "additionalProperties": true,
@@ -2354,7 +2377,7 @@
             "type": "string"
           },
           "tax_rate_id": {
-            "description": "Unique identifier of the tax_rate.",
+            "description": "Unique identifier of the tax rate.",
             "title": "Tax Rate Id",
             "type": "string"
           }
@@ -2415,25 +2438,47 @@
       },
       "return_schema": {
         "properties": {
-          "summary": {
-            "title": "Summary",
+          "status": {
+            "default": "ok",
+            "title": "Status",
             "type": "string"
           },
-          "metrics": {
-            "additionalProperties": true,
-            "title": "Metrics",
-            "type": "object"
+          "total_customers": {
+            "default": 0,
+            "title": "Total Customers",
+            "type": "integer"
           },
-          "timestamp": {
-            "title": "Timestamp",
+          "total_invoices": {
+            "default": 0,
+            "title": "Total Invoices",
+            "type": "integer"
+          },
+          "total_bills": {
+            "default": 0,
+            "title": "Total Bills",
+            "type": "integer"
+          },
+          "bank_accounts_count": {
+            "default": 0,
+            "title": "Bank Accounts Count",
+            "type": "integer"
+          },
+          "overdue_invoices_count": {
+            "default": 0,
+            "title": "Overdue Invoices Count",
+            "type": "integer"
+          },
+          "overdue_bills_count": {
+            "default": 0,
+            "title": "Overdue Bills Count",
+            "type": "integer"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
             "type": "string"
           }
         },
-        "required": [
-          "summary",
-          "metrics",
-          "timestamp"
-        ],
         "title": "AuditAccountingHealthResult",
         "type": "object"
       },
@@ -2464,25 +2509,41 @@
       },
       "return_schema": {
         "properties": {
-          "summary": {
-            "title": "Summary",
+          "total_receivables": {
+            "default": 0.0,
+            "title": "Total Receivables",
+            "type": "number"
+          },
+          "total_payables": {
+            "default": 0.0,
+            "title": "Total Payables",
+            "type": "number"
+          },
+          "net_cash_flow": {
+            "default": 0.0,
+            "title": "Net Cash Flow",
+            "type": "number"
+          },
+          "currency": {
+            "default": "USD",
+            "title": "Currency",
             "type": "string"
           },
-          "metrics": {
-            "additionalProperties": true,
-            "title": "Metrics",
-            "type": "object"
+          "bank_accounts": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Bank Accounts",
+            "type": "array"
           },
-          "timestamp": {
-            "title": "Timestamp",
+          "summary": {
+            "default": "",
+            "title": "Summary",
             "type": "string"
           }
         },
-        "required": [
-          "summary",
-          "metrics",
-          "timestamp"
-        ],
         "title": "GetCashFlowSummaryResult",
         "type": "object"
       },
@@ -2496,12 +2557,22 @@
   "signals": [],
   "schedules": [],
   "required_scopes": [],
-  "icon_size_bytes": 537,
+  "icon_size_bytes": 1717,
   "lifecycle": {
     "health_check": {
       "interval_sec": 60
     }
   },
+  "secrets": [
+    {
+      "name": "wave_connections",
+      "description": "JSON array of connected Wave Apps accounts/credentials. Managed by the app's connect/disconnect tools.",
+      "required": false,
+      "write_mode": "both",
+      "max_bytes": 16384,
+      "scope": "user"
+    }
+  ],
   "panels": [
     {
       "panel_id": "wave_sidebar",
@@ -2510,7 +2581,9 @@
       "tree": {},
       "icon": "",
       "refresh": "manual",
-      "center_overlay": false
+      "center_overlay": false,
+      "stale_while_revalidate": true,
+      "cache_ttl": 60
     },
     {
       "panel_id": "__wave_settings",
@@ -2519,7 +2592,9 @@
       "tree": {},
       "icon": "",
       "refresh": "manual",
-      "center_overlay": false
+      "center_overlay": false,
+      "stale_while_revalidate": true,
+      "cache_ttl": 60
     }
   ],
   "pricing": {
@@ -2569,15 +2644,5 @@
       "audit_accounting_health": 40,
       "get_cash_flow_summary": 40
     }
-  },
-  "secrets": [
-    {
-      "name": "wave_connections",
-      "description": "JSON array of connected Wave Apps accounts/credentials. Managed by the app's connect/disconnect tools.",
-      "required": false,
-      "write_mode": "both",
-      "max_bytes": 16384,
-      "scope": "user"
-    }
-  ]
+  }
 }
